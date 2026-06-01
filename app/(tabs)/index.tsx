@@ -6,10 +6,12 @@ import {
   Image,
   TouchableOpacity,
 } from "react-native";
-
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+
+// Pastikan path ini sesuai dengan struktur folder Anda
 import { useWishlist } from "../../context/WishlistContext";
 import { useProducts } from "../../context/ProductContext";
 import { categories } from "../../data/product";
@@ -17,9 +19,28 @@ import { categories } from "../../data/product";
 export default function HomeScreen() {
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
+  
+  // State untuk menyimpan nama user secara dinamis
+  const [userName, setUserName] = useState("Guest");
 
   const { favorites, toggleFavorite } = useWishlist();
   const { products } = useProducts();
+
+  // Memanggil data akun yang sedang login saat halaman dimuat
+  useEffect(() => {
+    const fetchUser = async () => {
+      try {
+        const sessionData = await AsyncStorage.getItem("@currentUser");
+        if (sessionData) {
+          const user = JSON.parse(sessionData);
+          setUserName(user.name); // Mengganti nama menjadi nama pendaftar
+        }
+      } catch (error) {
+        console.error("Gagal memuat nama user", error);
+      }
+    };
+    fetchUser();
+  }, []);
 
   const filteredItems = products.filter((item) => {
     const matchesCategory = selectedCategory === "All" || item.category === selectedCategory;
@@ -29,14 +50,19 @@ export default function HomeScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: "#F9FAFB" }}>
-      {/* HEADER */}
+      
+      {/* HEADER DINAMIS (Tidak lagi dummy) */}
       <View style={{ paddingTop: 60, paddingHorizontal: 20, paddingBottom: 20, backgroundColor: "white", flexDirection: "row", justifyContent: "space-between", alignItems: "center", borderBottomWidth: 1, borderBottomColor: "#E5E7EB" }}>
         <View style={{ flexDirection: "row", alignItems: "center" }}>
           <Image 
-          source={require('../../assets/images/logo-sewaja.png')} 
-          style={{ width: 38, height: 38, marginRight: 10, borderRadius: 8 }} 
+            source={require('../../assets/images/logo-sewaja.png')} 
+            style={{ width: 42, height: 42, marginRight: 12, borderRadius: 10 }} 
           />
-          <Text style={{ fontSize: 28, fontWeight: "800", color: "#2D8B81" }}>Sewaja</Text>
+          <View>
+            {/* Teks nama memanggil dari variabel userName */}
+            <Text style={{ fontSize: 13, color: "#6B7280", fontWeight: "600", marginBottom: 2 }}>Halo, {userName} 👋</Text>
+            <Text style={{ fontSize: 24, fontWeight: "900", color: "#2D8B81", lineHeight: 26 }}>Sewaja</Text>
+          </View>
         </View>
         <TouchableOpacity style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: "#EEFDFB", justifyContent: "center", alignItems: "center" }}>
           <Ionicons name="notifications-outline" size={22} color="#2D8B81" />
@@ -44,6 +70,7 @@ export default function HomeScreen() {
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 120 }}>
+        
         {/* SEARCH */}
         <View style={{ marginTop: 20, marginBottom: 20, backgroundColor: "white", borderRadius: 18, paddingHorizontal: 16, height: 56, flexDirection: "row", alignItems: "center", shadowColor: "#000", shadowOpacity: 0.04, shadowRadius: 10, elevation: 2 }}>
           <Ionicons name="search-outline" size={22} color="#6B7280" />
@@ -63,7 +90,7 @@ export default function HomeScreen() {
           })}
         </ScrollView>
 
-        {/* CARD GRID */}
+        {/* CARD GRID (Diambil dari ProductContext) */}
         <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between" }}>
           {filteredItems.map((item) => (
             <TouchableOpacity key={item.id} onPress={() => router.push({ pathname: "/product/[id]", params: { id: item.id.toString() } })} activeOpacity={0.9} style={{ width: "48%", backgroundColor: "white", borderRadius: 24, marginBottom: 18, overflow: "hidden", shadowColor: "#000", shadowOpacity: 0.05, shadowRadius: 10, elevation: 3 }}>

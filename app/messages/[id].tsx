@@ -6,59 +6,68 @@ import {
   TextInput,
   Image,
 } from "react-native";
-
 import { Ionicons } from "@expo/vector-icons";
-import {
-  useLocalSearchParams,
-  router,
-} from "expo-router";
-
-import { useState } from "react";
+import { useLocalSearchParams, router } from "expo-router";
+import { useState, useEffect } from "react";
 
 const chatUsers = [
   {
     id: 1,
     name: "Rizky Pratama",
-    image:
-      "https://randomuser.me/api/portraits/men/32.jpg",
+    image: "https://randomuser.me/api/portraits/men/32.jpg",
     online: true,
   },
   {
     id: 2,
     name: "Amanda Putri",
-    image:
-      "https://randomuser.me/api/portraits/women/44.jpg",
+    image: "https://randomuser.me/api/portraits/women/44.jpg",
     online: false,
   },
   {
     id: 3,
     name: "Fajar Nugraha",
-    image:
-      "https://randomuser.me/api/portraits/men/22.jpg",
+    image: "https://randomuser.me/api/portraits/men/22.jpg",
     online: true,
   },
   {
     id: 4,
     name: "Dina Aulia",
-    image:
-      "https://randomuser.me/api/portraits/women/68.jpg",
+    image: "https://randomuser.me/api/portraits/women/68.jpg",
     online: false,
   },
 ];
 
 export default function MessageDetailScreen() {
-  const { id } = useLocalSearchParams();
+  // Menangkap parameter id, name, dan productTitle dari halaman Product Detail
+  const { id, name, productTitle } = useLocalSearchParams();
 
-  const user = chatUsers.find(
-    (item) => item.id === Number(id)
-  );
+  // Memastikan tipe data string
+  const paramName = Array.isArray(name) ? name[0] : name;
+  const paramProductTitle = Array.isArray(productTitle) ? productTitle[0] : productTitle;
+
+  // Mencari user di database dummy
+  let user = chatUsers.find((item) => item.id === Number(id));
+
+  // Jika tidak ada di database dummy (karena ini dari klik produk), buat profil dinamis
+  if (!user && paramName) {
+    user = {
+      id: Number(id) || 999,
+      name: paramName,
+      // Membuat avatar default otomatis dari inisial nama
+      image: `https://ui-avatars.com/api/?name=${encodeURIComponent(paramName)}&background=49C5B6&color=fff`,
+      online: true,
+    };
+  }
 
   const [message, setMessage] = useState("");
 
+  // Menyiapkan pesan awal secara dinamis berdasarkan judul produk
   const [messages, setMessages] = useState([
     {
       id: 1,
-      text: "Hi, is this item still available?",
+      text: paramProductTitle 
+        ? `Hi, is the "${paramProductTitle}" still available?` 
+        : "Hi, is this item still available?",
       sender: "user",
     },
     {
@@ -96,9 +105,15 @@ export default function MessageDetailScreen() {
           backgroundColor: "#0F172A",
         }}
       >
-        <Text style={{ color: "white" }}>
+        <Text style={{ color: "white", marginBottom: 16 }}>
           Chat not found
         </Text>
+        <TouchableOpacity
+          onPress={() => router.back()}
+          style={{ backgroundColor: "#49C5B6", paddingHorizontal: 16, paddingVertical: 8, borderRadius: 10 }}
+        >
+          <Text style={{ color: "white", fontWeight: "700" }}>Go Back</Text>
+        </TouchableOpacity>
       </View>
     );
   }
@@ -180,15 +195,14 @@ export default function MessageDetailScreen() {
               fontSize: 18,
               fontWeight: "800",
             }}
+            numberOfLines={1}
           >
             {user.name}
           </Text>
 
           <Text
             style={{
-              color: user.online
-                ? "#49C5B6"
-                : "#94A3B8",
+              color: user.online ? "#49C5B6" : "#94A3B8",
               marginTop: 4,
             }}
           >
@@ -230,12 +244,8 @@ export default function MessageDetailScreen() {
             <View
               key={msg.id}
               style={{
-                alignSelf: isUser
-                  ? "flex-end"
-                  : "flex-start",
-                backgroundColor: isUser
-                  ? "#49C5B6"
-                  : "#1E293B",
+                alignSelf: isUser ? "flex-end" : "flex-start",
+                backgroundColor: isUser ? "#49C5B6" : "#1E293B",
                 paddingHorizontal: 16,
                 paddingVertical: 14,
                 borderRadius: 22,

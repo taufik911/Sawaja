@@ -309,34 +309,25 @@ export default function ProductDetail() {
               marginBottom: 30,
             }}
           >
-            {/* FIX CHAT ROUTING: Menggunakan typeof check agar fleksibel menerima tipe object maupun string dari form upload */}
+            {/* FIX CHAT ROUTING: Mengarahkan langsung ke room chat spesifik */}
             <TouchableOpacity
-              onPress={() => router.push({
-                pathname: "/(tabs)/chat",
-                params: {
-                  ownerName: typeof product.owner === 'object' ? product.owner?.name : (product.owner || "Owner Sewaja"),
-                  productTitle: product.title
-                }
-              })}
-              style={{
-                flex: 1,
-                backgroundColor: "#111827",
-                paddingVertical: 16,
-                borderRadius: 16,
-                justifyContent: "center",
-                alignItems: "center",
-                marginRight: 12,
+              onPress={() => {
+                // Menentukan nama dan avatar
+                const ownerName = typeof product.owner === 'object' ? product.owner?.name : (product.owner || "Owner Sewaja");
+                const ownerAva = typeof product.owner === 'object' && product.owner?.avatar ? product.owner.avatar : "";
+                
+                router.push({
+                  pathname: "/(tabs)/chat",
+                  params: {
+                    ownerName: ownerName,
+                    productTitle: product.title,
+                    ownerAvatar: ownerAva // INI TAMBAHANNYA!
+                  }
+                });
               }}
+              style={{ flex: 1, backgroundColor: "#111827", paddingVertical: 16, borderRadius: 16, justifyContent: "center", alignItems: "center", marginRight: 12 }}
             >
-              <Text
-                style={{
-                  color: "white",
-                  fontWeight: "700",
-                  fontSize: 16,
-                }}
-              >
-                Message Owner
-              </Text>
+              <Text style={{ color: "white", fontWeight: "700", fontSize: 16 }}>Message Owner</Text>
             </TouchableOpacity>
 
             <TouchableOpacity

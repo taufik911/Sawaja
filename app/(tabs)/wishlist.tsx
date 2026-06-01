@@ -8,6 +8,7 @@ import {
 
 import { Ionicons } from "@expo/vector-icons";
 import { useWishlist } from "../../context/WishlistContext";
+import { router } from "expo-router"; // 💡 FIX: Tambahkan router untuk navigasi
 
 export default function WishlistScreen() {
   const { favorites, toggleFavorite } = useWishlist();
@@ -89,91 +90,97 @@ export default function WishlistScreen() {
             paddingBottom: 120,
           }}
         >
-          {favorites.map((item) => (
-            <View
-              key={item.id}
-              style={{
-                backgroundColor: "white",
-                borderRadius: 24,
-                marginBottom: 18,
-                overflow: "hidden",
-                shadowColor: "#000",
-                shadowOpacity: 0.05,
-                shadowRadius: 10,
-                elevation: 3,
-              }}
-            >
-              <Image
-                source={{ uri: item.image }}
+          {/* 💡 FIX: Tambahkan View pembungkus grid di sini */}
+          <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between" }}>
+            {favorites.map((item) => (
+              // 💡 FIX: Ubah View menjadi TouchableOpacity agar bisa di-klik
+              <TouchableOpacity
+                key={item.id}
+                activeOpacity={0.9}
+                onPress={() => router.push({ pathname: "/product/[id]", params: { id: item.id.toString() } })}
                 style={{
-                  width: "100%",
-                  height: 220,
+                  width: "48%", // 💡 FIX: Ubah jadi 48% agar jadi 2 kolom
+                  backgroundColor: "white",
+                  borderRadius: 24,
+                  marginBottom: 18,
+                  overflow: "hidden",
+                  shadowColor: "#000",
+                  shadowOpacity: 0.05,
+                  shadowRadius: 10,
+                  elevation: 3,
                 }}
-              />
-
-              <View style={{ padding: 16 }}>
-                <Text
+              >
+                <Image
+                  source={{ uri: item.image }}
                   style={{
-                    fontSize: 12,
-                    fontWeight: "700",
-                    color: "#49C5B6",
-                    marginBottom: 6,
+                    width: "100%",
+                    height: 160, // 💡 FIX: Sesuaikan tinggi gambar untuk ukuran grid
                   }}
-                >
-                  {item.category}
-                </Text>
+                />
 
-                <Text
-                  style={{
-                    fontSize: 18,
-                    fontWeight: "700",
-                    color: "#111827",
-                    marginBottom: 10,
-                  }}
-                >
-                  {item.title}
-                </Text>
-
-                <View
-                  style={{
-                    flexDirection: "row",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                  }}
-                >
+                <View style={{ padding: 14 }}>
                   <Text
                     style={{
-                      fontSize: 18,
-                      fontWeight: "800",
-                      color: "#2D8B81",
+                      fontSize: 11,
+                      fontWeight: "700",
+                      color: "#49C5B6",
+                      marginBottom: 6,
                     }}
                   >
-                    {item.price}
+                    {item.category}
                   </Text>
 
-                  <TouchableOpacity
-                    onPress={() =>
-                      toggleFavorite(item)
-                    }
+                  <Text
+                    numberOfLines={2} // Agar judul panjang tidak merusak layout
                     style={{
-                      width: 40,
-                      height: 40,
-                      borderRadius: 20,
-                      backgroundColor: "#FEF2F2",
-                      justifyContent: "center",
+                      fontSize: 15,
+                      fontWeight: "700",
+                      color: "#111827",
+                      marginBottom: 10,
+                    }}
+                  >
+                    {item.title}
+                  </Text>
+
+                  <View
+                    style={{
+                      flexDirection: "row",
+                      justifyContent: "space-between",
                       alignItems: "center",
                     }}
                   >
-                    <Ionicons
-                      name="heart"
-                      size={20}
-                      color="#EF4444"
-                    />
-                  </TouchableOpacity>
+                    <Text
+                      style={{
+                        fontSize: 16, // Sedikit dikecilkan agar pas di grid
+                        fontWeight: "800",
+                        color: "#2D8B81",
+                      }}
+                    >
+                      {item.price}
+                    </Text>
+
+                    <TouchableOpacity
+                      onPress={() => toggleFavorite(item)}
+                      style={{
+                        width: 36, // Sedikit dikecilkan agar proporsional
+                        height: 36,
+                        borderRadius: 18,
+                        backgroundColor: "#FEF2F2",
+                        justifyContent: "center",
+                        alignItems: "center",
+                      }}
+                    >
+                      <Ionicons
+                        name="heart"
+                        size={18}
+                        color="#EF4444"
+                      />
+                    </TouchableOpacity>
+                  </View>
                 </View>
-              </View>
-            </View>
-          ))}
+              </TouchableOpacity>
+            ))}
+          </View>
         </ScrollView>
       )}
     </View>

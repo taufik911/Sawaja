@@ -7,6 +7,8 @@ import {
   TouchableOpacity,
   Image,
   Alert,
+  KeyboardAvoidingView,
+  Platform,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
@@ -44,11 +46,24 @@ export default function UploadScreen() {
   const [specs, setSpecs] = useState<SpecType[]>([{ label: "", value: "" }]);
   const [rentalTerms, setRentalTerms] = useState<string[]>([""]);
 
-  // Media Picker
+  // --- TEMA WARNA SEWAJA ---
+  const theme = {
+    bg: "#F9FAFB",
+    card: "white",
+    text: "#111827",
+    subText: "#6B7280",
+    border: "#E5E7EB",
+    brandDark: "#2D8B81",
+    brandPrimary: "#49C5B6",
+    badgeBg: "#EEFDFB",
+    inputBg: "#F9FAFB",
+  };
+
+  // --- FUNGSI-FUNGSI ---
   const pickMedia = async () => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (status !== "granted") {
-      Alert.alert("Permission Denied", "We need access to your gallery to upload media.");
+      Alert.alert("Akses Ditolak", "Kami membutuhkan izin ke galeri untuk mengunggah media.");
       return;
     }
 
@@ -68,12 +83,11 @@ export default function UploadScreen() {
     setMediaFiles(mediaFiles.filter((_, i) => i !== index));
   };
 
-  // Akurasi Lokasi (Hanya Kota/Kabupaten)
   const getLocation = async () => {
     setIsLoadingLocation(true);
     const { status } = await Location.requestForegroundPermissionsAsync();
     if (status !== "granted") {
-      Alert.alert("Permission Denied", "Permission to access location was denied");
+      Alert.alert("Akses Ditolak", "Izin lokasi tidak diberikan.");
       setIsLoadingLocation(false);
       return;
     }
@@ -87,58 +101,36 @@ export default function UploadScreen() {
 
       if (reverseGeocode.length > 0) {
         const address = reverseGeocode[0];
-        
-        // Cari nama kota murni dari subregion atau city, lalu bersihkan kata "Kecamatan" jika terselip
         let rawCity = address.subregion || address.city || address.region || "Unknown City";
-        
-        // Membersihkan teks seperti "Kecamatan Tambun Selatan" menjadi nama kotanya saja
         const cleanCity = rawCity.replace(/kecamatan\s+/i, "").trim();
-        
         setLocationCity(cleanCity);
       }
     } catch (error) {
-      Alert.alert("Error", "Failed to fetch location");
+      Alert.alert("Error", "Gagal mendapatkan lokasi.");
     } finally {
       setIsLoadingLocation(false);
     }
   };
 
-  // Logika Specs Dinamis (DIPERBAIKI)
-  const handleAddSpec = () => {
-    setSpecs([...specs, { label: "", value: "" }]);
-  };
-
+  const handleAddSpec = () => setSpecs([...specs, { label: "", value: "" }]);
   const handleSpecChange = (index: number, fields: keyof SpecType, text: string) => {
     const updatedSpecs = [...specs];
     updatedSpecs[index][fields] = text;
     setSpecs(updatedSpecs);
   };
+  const handleRemoveSpec = (index: number) => setSpecs(specs.filter((_, i) => i !== index));
 
-  const handleRemoveSpec = (index: number) => {
-    // Memperbaiki pemanggilan fungsi agar menghapus baris spec, bukan media file
-    setSpecs(specs.filter((_, i) => i !== index));
-  };
-
-  // Logika Rental Terms Dinamis (DIPERBAIKI)
-  const handleAddTerm = () => {
-    setRentalTerms([...rentalTerms, ""]);
-  };
-
+  const handleAddTerm = () => setRentalTerms([...rentalTerms, ""]);
   const handleTermChange = (index: number, text: string) => {
     const updatedTerms = [...rentalTerms];
     updatedTerms[index] = text;
     setRentalTerms(updatedTerms);
   };
+  const handleRemoveTerm = (index: number) => setRentalTerms(rentalTerms.filter((_, i) => i !== index));
 
-  const handleRemoveTerm = (index: number) => {
-    // Memperbaiki fungsi hapus term agar berjalan dengan benar
-    setRentalTerms(rentalTerms.filter((_, i) => i !== index));
-  };
-
-  // Publish Data
   const handlePublish = () => {
     if (!title || !price || !locationCity || mediaFiles.length === 0) {
-      Alert.alert("Error", "Please fill in all mandatory fields and upload at least 1 media.");
+      Alert.alert("Data Belum Lengkap", "Harap isi semua kolom wajib dan unggah minimal 1 foto/video.");
       return;
     }
 
@@ -146,8 +138,6 @@ export default function UploadScreen() {
     const validTerms = rentalTerms.filter((t) => t.trim() !== "");
 
     const newProduct = {
-      // DIPERBAIKI: Mengubah id menjadi string (menggunakan toString()) 
-      // agar sinkron dengan parameter router saat diakses di halaman detail.
       id: Date.now().toString() as unknown as number, 
       title,
       category: selectedCategory,
@@ -170,116 +160,161 @@ export default function UploadScreen() {
 
     addProduct(newProduct);
 
-    Alert.alert("Success", "Your item has been published successfully!", [
+    Alert.alert("Berhasil!", "Barang kamu berhasil di-publish untuk disewakan.", [
       { text: "OK", onPress: () => router.replace("/(tabs)") }, 
     ]);
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: "#F9FAFB" }}>
-      {/* HEADER */}
-      <View style={{ paddingTop: 60, paddingBottom: 20, paddingHorizontal: 20, backgroundColor: "white", borderBottomWidth: 1, borderBottomColor: "#E5E7EB" }}>
-        <Text style={{ fontSize: 20, fontWeight: "700", color: "#111827" }}>Upload Rental Item</Text>
+    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={{ flex: 1, backgroundColor: theme.bg }}>
+      
+      {/* HEADER (Gaya Home Page) */}
+      <View style={{ paddingTop: 60, paddingHorizontal: 20, paddingBottom: 20, backgroundColor: "white", flexDirection: "row", justifyContent: "space-between", alignItems: "center", borderBottomWidth: 1, borderBottomColor: theme.border }}>
+        <Text style={{ fontSize: 28, fontWeight: "800", color: theme.brandDark }}>Upload Item</Text>
+        <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: theme.badgeBg, justifyContent: "center", alignItems: "center" }}>
+          <Ionicons name="cloud-upload-outline" size={22} color={theme.brandDark} />
+        </View>
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 20 }}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 20, paddingBottom: 100 }}>
         
-        {/* MULTI MEDIA PICKER BOX */}
-        <Text style={{ fontSize: 15, fontWeight: "700", color: "#111827", marginBottom: 10 }}>Upload Photos & Videos</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexDirection: "row", marginBottom: 20 }}>
-          <TouchableOpacity onPress={pickMedia} style={{ width: 90, height: 90, borderRadius: 16, borderStyle: "dashed", borderWidth: 2, borderColor: "#49C5B6", backgroundColor: "#EEFDFB", justifyContent: "center", alignItems: "center", marginRight: 12 }}>
-            <Ionicons name="camera-outline" size={28} color="#2D8B81" />
-            <Text style={{ fontSize: 11, color: "#2D8B81", fontWeight: "600", marginTop: 4 }}>Add Media</Text>
-          </TouchableOpacity>
+        {/* CARD 1: MEDIA UPLOAD */}
+        <View style={{ backgroundColor: theme.card, borderRadius: 24, padding: 20, marginBottom: 20, shadowColor: "#000", shadowOpacity: 0.03, shadowRadius: 10, elevation: 2 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 16 }}>
+            <Ionicons name="images" size={20} color={theme.brandPrimary} style={{ marginRight: 8 }} />
+            <Text style={{ fontSize: 16, fontWeight: "700", color: theme.text }}>Foto & Video Barang</Text>
+          </View>
+          
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexDirection: "row" }}>
+            <TouchableOpacity onPress={pickMedia} style={{ width: 100, height: 100, borderRadius: 16, borderStyle: "dashed", borderWidth: 2, borderColor: theme.brandPrimary, backgroundColor: theme.badgeBg, justifyContent: "center", alignItems: "center", marginRight: 12 }}>
+              <Ionicons name="camera-outline" size={32} color={theme.brandDark} />
+              <Text style={{ fontSize: 12, color: theme.brandDark, fontWeight: "700", marginTop: 6 }}>Add Media</Text>
+            </TouchableOpacity>
 
-          {mediaFiles.map((uri, index) => (
-            <View key={index} style={{ width: 90, height: 90, marginRight: 12, position: "relative" }}>
-              <Image source={{ uri }} style={{ width: "100%", height: "100%", borderRadius: 16 }} />
-              <TouchableOpacity onPress={() => removeMedia(index)} style={{ position: "absolute", top: -4, right: -4, backgroundColor: "#EF4444", borderRadius: 12, padding: 2 }}>
-                <Ionicons name="close" size={14} color="white" />
-              </TouchableOpacity>
+            {mediaFiles.map((uri, index) => (
+              <View key={index} style={{ width: 100, height: 100, marginRight: 12, position: "relative" }}>
+                <Image source={{ uri }} style={{ width: "100%", height: "100%", borderRadius: 16 }} />
+                <TouchableOpacity onPress={() => removeMedia(index)} style={{ position: "absolute", top: 4, right: 4, backgroundColor: "rgba(239, 68, 68, 0.9)", borderRadius: 12, padding: 4 }}>
+                  <Ionicons name="close" size={16} color="white" />
+                </TouchableOpacity>
+              </View>
+            ))}
+          </ScrollView>
+        </View>
+
+        {/* CARD 2: INFORMASI UTAMA */}
+        <View style={{ backgroundColor: theme.card, borderRadius: 24, padding: 20, marginBottom: 20, shadowColor: "#000", shadowOpacity: 0.03, shadowRadius: 10, elevation: 2 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 16 }}>
+            <Ionicons name="information-circle" size={20} color={theme.brandPrimary} style={{ marginRight: 8 }} />
+            <Text style={{ fontSize: 16, fontWeight: "700", color: theme.text }}>Informasi Utama</Text>
+          </View>
+
+          {/* TITLE */}
+          <Text style={{ fontSize: 13, fontWeight: "700", color: theme.subText, marginBottom: 8, marginLeft: 4 }}>Nama Barang</Text>
+          <TextInput value={title} onChangeText={setTitle} placeholder="Cth: Kamera Sony Alpha 7 IV" placeholderTextColor="#9CA3AF" style={{ backgroundColor: theme.inputBg, borderRadius: 16, paddingHorizontal: 16, height: 56, color: theme.text, borderWidth: 1, borderColor: theme.border, marginBottom: 16, fontSize: 15 }} />
+
+          {/* CATEGORY */}
+          <Text style={{ fontSize: 13, fontWeight: "700", color: theme.subText, marginBottom: 8, marginLeft: 4 }}>Kategori</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ marginBottom: 16 }}>
+            {CATEGORIES.map((cat) => {
+              const isActive = selectedCategory === cat;
+              return (
+                <TouchableOpacity key={cat} onPress={() => setSelectedCategory(cat)} style={{ paddingHorizontal: 18, paddingVertical: 10, borderRadius: 999, backgroundColor: isActive ? theme.brandPrimary : theme.inputBg, marginRight: 10, borderWidth: 1, borderColor: isActive ? theme.brandPrimary : theme.border }}>
+                  <Text style={{ color: isActive ? "white" : theme.subText, fontWeight: "600" }}>{cat}</Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+
+          {/* PRICE */}
+          <Text style={{ fontSize: 13, fontWeight: "700", color: theme.subText, marginBottom: 8, marginLeft: 4 }}>Harga Sewa per Hari (Rp)</Text>
+          <TextInput value={price} onChangeText={setPrice} keyboardType="number-pad" placeholder="Cth: 150000" placeholderTextColor="#9CA3AF" style={{ backgroundColor: theme.inputBg, borderRadius: 16, paddingHorizontal: 16, height: 56, color: theme.text, borderWidth: 1, borderColor: theme.border, fontSize: 15 }} />
+        </View>
+
+        {/* CARD 3: LOKASI & DESKRIPSI */}
+        <View style={{ backgroundColor: theme.card, borderRadius: 24, padding: 20, marginBottom: 20, shadowColor: "#000", shadowOpacity: 0.03, shadowRadius: 10, elevation: 2 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 16 }}>
+            <Ionicons name="map" size={20} color={theme.brandPrimary} style={{ marginRight: 8 }} />
+            <Text style={{ fontSize: 16, fontWeight: "700", color: theme.text }}>Lokasi & Deskripsi</Text>
+          </View>
+
+          {/* LOCATION */}
+          <Text style={{ fontSize: 13, fontWeight: "700", color: theme.subText, marginBottom: 8, marginLeft: 4 }}>Kota Lokasi Barang</Text>
+          <View style={{ flexDirection: "row", marginBottom: 16 }}>
+            <TextInput value={locationCity} onChangeText={setLocationCity} placeholder="Ketik atau deteksi lokasi..." placeholderTextColor="#9CA3AF" style={{ flex: 1, backgroundColor: theme.inputBg, borderRadius: 16, paddingHorizontal: 16, height: 56, color: theme.text, borderWidth: 1, borderColor: theme.border, marginRight: 10, fontSize: 15 }} />
+            <TouchableOpacity onPress={getLocation} disabled={isLoadingLocation} style={{ width: 56, height: 56, backgroundColor: theme.badgeBg, borderRadius: 16, justifyContent: "center", alignItems: "center" }}>
+              <Ionicons name={isLoadingLocation ? "sync" : "location"} size={24} color={theme.brandDark} />
+            </TouchableOpacity>
+          </View>
+
+          {/* DESCRIPTION */}
+          <Text style={{ fontSize: 13, fontWeight: "700", color: theme.subText, marginBottom: 8, marginLeft: 4 }}>Deskripsi Kondisi & Kelengkapan</Text>
+          <TextInput value={description} onChangeText={setDescription} multiline numberOfLines={4} placeholder="Ceritakan kondisi barang, aksesoris yang didapat, dll..." placeholderTextColor="#9CA3AF" style={{ backgroundColor: theme.inputBg, borderRadius: 16, padding: 16, color: theme.text, borderWidth: 1, borderColor: theme.border, minHeight: 100, textAlignVertical: "top", fontSize: 15 }} />
+        </View>
+
+        {/* CARD 4: FITUR & ATURAN SEWA */}
+        <View style={{ backgroundColor: theme.card, borderRadius: 24, padding: 20, marginBottom: 24, shadowColor: "#000", shadowOpacity: 0.03, shadowRadius: 10, elevation: 2 }}>
+          
+          {/* FITUR / SPECS */}
+          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+            <View style={{ flexDirection: "row", alignItems: "center" }}>
+              <Ionicons name="list" size={20} color={theme.brandPrimary} style={{ marginRight: 8 }} />
+              <Text style={{ fontSize: 16, fontWeight: "700", color: theme.text }}>Spesifikasi</Text>
+            </View>
+            <TouchableOpacity onPress={handleAddSpec} style={{ flexDirection: "row", alignItems: "center", backgroundColor: theme.badgeBg, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 }}>
+              <Ionicons name="add" size={16} color={theme.brandDark} />
+              <Text style={{ color: theme.brandDark, fontWeight: "700", marginLeft: 4, fontSize: 12 }}>Add</Text>
+            </TouchableOpacity>
+          </View>
+
+          {specs.map((spec, index) => (
+            <View key={index} style={{ flexDirection: "row", alignItems: "center", marginBottom: 12 }}>
+              <TextInput value={spec.label} onChangeText={(text) => handleSpecChange(index, "label", text)} placeholder="Label (cth: Resolusi)" placeholderTextColor="#9CA3AF" style={{ flex: 1, backgroundColor: theme.inputBg, borderRadius: 12, paddingHorizontal: 14, height: 48, color: theme.text, borderWidth: 1, borderColor: theme.border, marginRight: 8, fontSize: 14 }} />
+              <TextInput value={spec.value} onChangeText={(text) => handleSpecChange(index, "value", text)} placeholder="Nilai (cth: 24MP)" placeholderTextColor="#9CA3AF" style={{ flex: 1, backgroundColor: theme.inputBg, borderRadius: 12, paddingHorizontal: 14, height: 48, color: theme.text, borderWidth: 1, borderColor: theme.border, marginRight: 8, fontSize: 14 }} />
+              {specs.length > 1 && (
+                <TouchableOpacity onPress={() => handleRemoveSpec(index)} style={{ padding: 8, backgroundColor: "#FEF2F2", borderRadius: 10 }}>
+                  <Ionicons name="trash-outline" size={18} color="#EF4444" />
+                </TouchableOpacity>
+              )}
             </View>
           ))}
-        </ScrollView>
 
-        {/* INPUT TITLE */}
-        <Text style={{ fontSize: 15, fontWeight: "700", color: "#111827", marginBottom: 8 }}>Item Title</Text>
-        <TextInput value={title} onChangeText={setTitle} placeholder="e.g., Sony Alpha 7 IV" placeholderTextColor="#9CA3AF" style={{ backgroundColor: "white", borderRadius: 14, padding: 14, color: "#111827", marginBottom: 18 }} />
+          <View style={{ height: 1, backgroundColor: theme.border, marginVertical: 20 }} />
 
-        {/* CATEGORY SELECTOR */}
-        <Text style={{ fontSize: 15, fontWeight: "700", color: "#111827", marginBottom: 10 }}>Category</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ marginBottom: 18 }}>
-          {CATEGORIES.map((cat) => (
-            <TouchableOpacity key={cat} onPress={() => setSelectedCategory(cat)} style={{ paddingHorizontal: 16, paddingVertical: 10, borderRadius: 20, backgroundColor: selectedCategory === cat ? "#49C5B6" : "white", marginRight: 10, borderWidth: 1, borderColor: selectedCategory === cat ? "#49C5B6" : "#E5E7EB" }}>
-              <Text style={{ color: selectedCategory === cat ? "white" : "#6B7280", fontWeight: "600" }}>{cat}</Text>
+          {/* ATURAN SEWA */}
+          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+            <View style={{ flexDirection: "row", alignItems: "center" }}>
+              <Ionicons name="shield-checkmark" size={20} color={theme.brandPrimary} style={{ marginRight: 8 }} />
+              <Text style={{ fontSize: 16, fontWeight: "700", color: theme.text }}>Aturan Sewa</Text>
+            </View>
+            <TouchableOpacity onPress={handleAddTerm} style={{ flexDirection: "row", alignItems: "center", backgroundColor: theme.badgeBg, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 }}>
+              <Ionicons name="add" size={16} color={theme.brandDark} />
+              <Text style={{ color: theme.brandDark, fontWeight: "700", marginLeft: 4, fontSize: 12 }}>Add</Text>
             </TouchableOpacity>
+          </View>
+
+          {rentalTerms.map((term, index) => (
+            <View key={index} style={{ flexDirection: "row", alignItems: "center", marginBottom: 12 }}>
+              <TextInput value={term} onChangeText={(text) => handleTermChange(index, text)} placeholder="Cth: Wajib menjaminkan KTP asli" placeholderTextColor="#9CA3AF" style={{ flex: 1, backgroundColor: theme.inputBg, borderRadius: 12, paddingHorizontal: 14, height: 48, color: theme.text, borderWidth: 1, borderColor: theme.border, marginRight: 8, fontSize: 14 }} />
+              {rentalTerms.length > 1 && (
+                <TouchableOpacity onPress={() => handleRemoveTerm(index)} style={{ padding: 8, backgroundColor: "#FEF2F2", borderRadius: 10 }}>
+                  <Ionicons name="trash-outline" size={18} color="#EF4444" />
+                </TouchableOpacity>
+              )}
+            </View>
           ))}
-        </ScrollView>
-
-        {/* INPUT PRICE */}
-        <Text style={{ fontSize: 15, fontWeight: "700", color: "#111827", marginBottom: 8 }}>Price per Day (Rp)</Text>
-        <TextInput value={price} onChangeText={setPrice} keyboardType="number-pad" placeholder="e.g., 150000" placeholderTextColor="#9CA3AF" style={{ backgroundColor: "white", borderRadius: 14, padding: 14, color: "#111827", marginBottom: 18 }} />
-
-        {/* LOCATION */}
-        <Text style={{ fontSize: 15, fontWeight: "700", color: "#111827", marginBottom: 8 }}>Location (City)</Text>
-        <View style={{ flexDirection: "row", marginBottom: 18 }}>
-          <TextInput value={locationCity} onChangeText={setLocationCity} placeholder="Click locate button or type city..." placeholderTextColor="#9CA3AF" style={{ flex: 1, backgroundColor: "white", borderRadius: 14, padding: 14, color: "#111827", marginRight: 10 }} />
-          <TouchableOpacity onPress={getLocation} disabled={isLoadingLocation} style={{ backgroundColor: "#EEFDFB", paddingHorizontal: 16, borderRadius: 14, justifyContent: "center", alignItems: "center", borderWidth: 1, borderColor: "#49C5B6" }}>
-            <Ionicons name={isLoadingLocation ? "sync" : "location"} size={22} color="#2D8B81" />
-          </TouchableOpacity>
         </View>
-
-        {/* INPUT DESCRIPTION */}
-        <Text style={{ fontSize: 15, fontWeight: "700", color: "#111827", marginBottom: 8 }}>Description</Text>
-        <TextInput value={description} onChangeText={setDescription} multiline numberOfLines={4} placeholder="Tell renters about your item condition, bundles, etc..." placeholderTextColor="#9CA3AF" style={{ backgroundColor: "white", borderRadius: 14, padding: 14, color: "#111827", height: 100, textAlignVertical: "top", marginBottom: 18 }} />
-
-        {/* DYNAMIC FEATURES & SPECS */}
-        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-          <Text style={{ fontSize: 15, fontWeight: "700", color: "#111827" }}>Features & Specs</Text>
-          <TouchableOpacity onPress={handleAddSpec} style={{ flexDirection: "row", alignItems: "center" }}>
-            <Ionicons name="add-circle-outline" size={20} color="#2D8B81" />
-            <Text style={{ color: "#2D8B81", fontWeight: "700", marginLeft: 4, fontSize: 14 }}>Add Spec</Text>
-          </TouchableOpacity>
-        </View>
-
-        {specs.map((spec, index) => (
-          <View key={index} style={{ flexDirection: "row", alignItems: "center", marginBottom: 10 }}>
-            <TextInput value={spec.label} onChangeText={(text) => handleSpecChange(index, "label", text)} placeholder="Label (e.g., Resolution)" placeholderTextColor="#9CA3AF" style={{ flex: 1, backgroundColor: "white", borderRadius: 10, padding: 10, color: "#111827", marginRight: 8 }} />
-            <TextInput value={spec.value} onChangeText={(text) => handleSpecChange(index, "value", text)} placeholder="Value (e.g., 24.2 MP)" placeholderTextColor="#9CA3AF" style={{ flex: 1, backgroundColor: "white", borderRadius: 10, padding: 10, color: "#111827", marginRight: 8 }} />
-            {specs.length > 1 && (
-              <TouchableOpacity onPress={() => handleRemoveSpec(index)}>
-                <Ionicons name="trash-outline" size={20} color="#EF4444" />
-              </TouchableOpacity>
-            )}
-          </View>
-        ))}
-
-        {/* DYNAMIC RENTAL TERMS */}
-        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 10, marginBottom: 12 }}>
-          <Text style={{ fontSize: 15, fontWeight: "700", color: "#111827" }}>Rental Terms & Regulations</Text>
-          <TouchableOpacity onPress={handleAddTerm} style={{ flexDirection: "row", alignItems: "center" }}>
-            <Ionicons name="add-circle-outline" size={20} color="#2D8B81" />
-            <Text style={{ color: "#2D8B81", fontWeight: "700", marginLeft: 4, fontSize: 14 }}>Add Term</Text>
-          </TouchableOpacity>
-        </View>
-
-        {rentalTerms.map((term, index) => (
-          <View key={index} style={{ flexDirection: "row", alignItems: "center", marginBottom: 10 }}>
-            <TextInput value={term} onChangeText={(text) => handleTermChange(index, text)} placeholder="e.g., Must provide identity card / KTP" placeholderTextColor="#9CA3AF" style={{ flex: 1, backgroundColor: "white", borderRadius: 10, padding: 12, color: "#111827", marginRight: 8 }} />
-            {rentalTerms.length > 1 && (
-              <TouchableOpacity onPress={() => handleRemoveTerm(index)}>
-                <Ionicons name="trash-outline" size={20} color="#EF4444" />
-              </TouchableOpacity>
-            )}
-          </View>
-        ))}
 
         {/* SUBMIT BUTTON */}
-        <TouchableOpacity onPress={handlePublish} style={{ backgroundColor: "#49C5B6", paddingVertical: 16, borderRadius: 16, justifyContent: "center", alignItems: "center", marginTop: 24, marginBottom: 40, shadowColor: "#49C5B6", shadowOpacity: 0.2, shadowRadius: 8, elevation: 3 }}>
-          <Text style={{ color: "white", fontWeight: "700", fontSize: 16 }}>Publish Item</Text>
+        <TouchableOpacity 
+          activeOpacity={0.8}
+          onPress={handlePublish} 
+          style={{ backgroundColor: theme.brandPrimary, paddingVertical: 18, borderRadius: 20, justifyContent: "center", alignItems: "center", shadowColor: theme.brandPrimary, shadowOpacity: 0.3, shadowRadius: 10, elevation: 4 }}
+        >
+          <Text style={{ color: "white", fontWeight: "800", fontSize: 17 }}>Publish Item Sekarang</Text>
         </TouchableOpacity>
 
       </ScrollView>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
