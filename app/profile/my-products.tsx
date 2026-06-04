@@ -1,143 +1,60 @@
 import React from "react";
-import { 
-  View, 
-  Text, 
-  FlatList, 
-  Image, 
-  TouchableOpacity, 
-  SafeAreaView,
-  Alert // 💡 TAMBAHAN: Buat pop-up konfirmasi hapus
-} from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { View, Text, ScrollView, Image, TouchableOpacity, StatusBar } from "react-native";
+import { Ionicons, Feather } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-// 1. Ambil context produk global lu (ditambahkan fungsi deleteProduct)
-import { useProducts } from "../../context/ProductContext"; 
+import { useProducts } from "../../context/ProductContext"; // Ambil context produk
 
 export default function MyProductsScreen() {
   const router = useRouter();
-  // 💡 SEKARANG KITA AMBIL deleteProduct JUGA DARI CONTEXT
-  const { products, deleteProduct } = useProducts();
+  const { products } = useProducts();
 
-  // 2. FILTER PRODUK: Menggunakan filter Dina Amelia yang kemarin udah berhasil jalan
-  const myUploadedProducts = products.filter((product) => {
-    if (typeof product.owner === "string") {
-      return product.owner === "Dina Amelia" || product.isUploadedByUser === true;
-    }
-    if (product.owner && typeof product.owner === "object") {
-      return product.owner.name === "Dina Amelia" || product.isUploadedByUser === true;
-    }
-    return product.isUploadedByUser === true;
-  });
+  // Menyaring produk khusus yang diunggah oleh user (dari halaman Upload)
+  const myUploadedProducts = products.filter((p: any) => p.isUploadedByUser === true);
 
-  // 💡 FUNGSI POP-UP KONFIRMASI HAPUS
-  const handleDeletePress = (id: string | number, title: string) => {
-    Alert.alert(
-      "Hapus Produk",
-      `Apakah anda yakin mau menghapus "${title}" dari daftar sewa, cok?`,
-      [
-        { text: "Batal", style: "cancel" },
-        { 
-          text: "Hapus", 
-          style: "destructive", 
-          onPress: () => deleteProduct(id) // Eksekusi hapus lewat ProductContext
-        }
-      ]
-    );
-  };
+  const theme = { bg: "#F9FAFB", text: "#111827", subText: "#6B7280", brandPrimary: "#49C5B6", border: "#E5E7EB" };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#F9FAFB" }}>
+    <View style={{ flex: 1, backgroundColor: theme.bg }}>
+      <StatusBar barStyle="dark-content" backgroundColor="white" />
+      
       {/* HEADER */}
-      <View style={{ 
-        flexDirection: "row", 
-        alignItems: "center", 
-        paddingHorizontal: 20, 
-        paddingVertical: 16, 
-        backgroundColor: "white",
-        borderBottomWidth: 1,
-        borderBottomColor: "#E5E7EB"
-      }}>
-        <TouchableOpacity onPress={() => router.back()} style={{ marginRight: 16 }}>
-          <Ionicons name="arrow-back" size={24} color="#111827" />
+      <View style={{ paddingTop: 60, paddingBottom: 20, paddingHorizontal: 20, backgroundColor: "white", flexDirection: "row", alignItems: "center", borderBottomWidth: 1, borderBottomColor: theme.border }}>
+        <TouchableOpacity onPress={() => router.back()} style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: "#F3F4F6", justifyContent: "center", alignItems: "center", marginRight: 16 }}>
+          <Ionicons name="arrow-back" size={22} color={theme.text} />
         </TouchableOpacity>
-        <Text style={{ fontSize: 20, fontWeight: "700", color: "#111827" }}>My Products</Text>
+        <Text style={{ fontSize: 22, fontWeight: "800", color: theme.text }}>My Products</Text>
       </View>
 
-      {/* LIST PRODUK */}
       {myUploadedProducts.length === 0 ? (
-        <View style={{ flex: 1, justifyContent: "center", alignItems: "center", padding: 40 }}>
-          <Ionicons name="cube-outline" size={64} color="#9CA3AF" style={{ marginBottom: 16 }} />
-          <Text style={{ fontSize: 16, fontWeight: "600", color: "#4B5563", textAlign: "center" }}>
-            Belum ada produk yang anda upload.
-          </Text>
-          <Text style={{ fontSize: 14, color: "#9CA3AF", textAlign: "center", marginTop: 4 }}>
-            Produk yang anda tambahin lewat menu upload bakal muncul di sini.
-          </Text>
+        <View style={{ flex: 1, justifyContent: "center", alignItems: "center", paddingHorizontal: 30 }}>
+          <Feather name="box" size={60} color="#D1D5DB" />
+          <Text style={{ marginTop: 18, fontSize: 18, fontWeight: "700", color: theme.text }}>Belum Ada Produk</Text>
+          <Text style={{ marginTop: 8, fontSize: 14, color: theme.subText, textAlign: "center", lineHeight: 22 }}>Anda belum mengunggah barang apapun. Mulai unggah di menu Upload!</Text>
         </View>
       ) : (
-        <FlatList
-          data={myUploadedProducts}
-          keyExtractor={(item) => item.id.toString()}
-          contentContainerStyle={{ padding: 20 }}
-          renderItem={({ item }) => (
-            <View
-              style={{
-                flexDirection: "row",
-                backgroundColor: "white",
-                padding: 14,
-                borderRadius: 20,
-                marginBottom: 14,
-                shadowColor: "#000",
-                shadowOpacity: 0.02,
-                shadowRadius: 6,
-                elevation: 2,
-                alignItems: "center"
-              }}
-            >
-              {/* BAGIAN KIRI & TENGAH (KLIK UNTUK LIHAT DETAIL PRODUK) */}
-              <TouchableOpacity
-                activeOpacity={0.7}
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 20, paddingBottom: 100 }}>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between" }}>
+            {myUploadedProducts.map((item: any) => (
+              <TouchableOpacity 
+                key={item.id} 
                 onPress={() => router.push(`/product/${item.id}`)}
-                style={{ flexDirection: "row", flex: 1, alignItems: "center" }}
+                activeOpacity={0.9} 
+                style={{ width: "48%", backgroundColor: "white", borderRadius: 24, marginBottom: 18, overflow: "hidden", shadowColor: "#000", shadowOpacity: 0.05, shadowRadius: 10, elevation: 3 }}
               >
-                <Image 
-                  source={{ uri: item.image }} 
-                  style={{ width: 70, height: 70, borderRadius: 14, marginRight: 16, backgroundColor: "#F3F4F6" }} 
-                />
-                
-                <View style={{ flex: 1, paddingRight: 8 }}>
-                  <Text style={{ fontSize: 12, fontWeight: "700", color: "#49C5B6", textTransform: "uppercase", marginBottom: 4 }}>
-                    {item.category}
-                  </Text>
-                  <Text style={{ fontSize: 16, fontWeight: "700", color: "#111827" }} numberOfLines={1}>
-                    {item.title}
-                  </Text>
-                  <Text style={{ fontSize: 15, fontWeight: "800", color: "#2D8B81", marginTop: 6 }}>
-                    {item.price}
-                  </Text>
+                <Image source={{ uri: item.image || item.allImages?.[0] }} style={{ width: "100%", height: 160, backgroundColor: "#F3F4F6" }} />
+                <View style={{ position: "absolute", top: 10, left: 10, backgroundColor: theme.brandPrimary, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 }}>
+                  <Text style={{ color: "white", fontSize: 10, fontWeight: "700" }}>Active</Text>
+                </View>
+                <View style={{ padding: 14 }}>
+                  <Text style={{ fontSize: 11, fontWeight: "700", color: theme.brandPrimary, marginBottom: 6 }}>{item.category}</Text>
+                  <Text numberOfLines={2} style={{ fontSize: 15, fontWeight: "700", color: theme.text, marginBottom: 10 }}>{item.title}</Text>
+                  <Text style={{ fontSize: 16, fontWeight: "800", color: "#2D8B81" }}>{item.price}</Text>
                 </View>
               </TouchableOpacity>
-
-              {/* 💡 TOMBOL TEMPAT SAMPAH (HAPUS) DI SEBELAH KANAN LIST */}
-              <TouchableOpacity 
-                activeOpacity={0.6}
-                onPress={() => handleDeletePress(item.id, item.title)}
-                style={{
-                  width: 40,
-                  height: 40,
-                  borderRadius: 12,
-                  backgroundColor: "#FEF2F2",
-                  justifyContent: "center",
-                  alignItems: "center",
-                  marginLeft: 8
-                }}
-              >
-                <Ionicons name="trash-outline" size={20} color="#EF4444" />
-              </TouchableOpacity>
-            </View>
-          )}
-        />
+            ))}
+          </View>
+        </ScrollView>
       )}
-    </SafeAreaView>
+    </View>
   );
 }
