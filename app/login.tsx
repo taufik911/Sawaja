@@ -1,15 +1,27 @@
-import React, { useState } from "react";
+import React, { useState, useCallback } from "react";
 import { 
   View, Text, TextInput, TouchableOpacity, KeyboardAvoidingView, 
-  Platform, ScrollView, Image, StatusBar, ActivityIndicator, Modal
+  Platform, ScrollView, Image, StatusBar, ActivityIndicator, Modal, BackHandler
 } from "react-native";
 import { Ionicons, Feather } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
+import { useRouter, useFocusEffect } from "expo-router";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 export default function LoginScreen() {
   const router = useRouter();
   
+  // --- KUNCI TOMBOL BACK (Kembali ke Landing Page) ---
+  useFocusEffect(
+    useCallback(() => {
+      const onBackPress = () => {
+        router.replace("/"); // Lempar ke Landing Page
+        return true; 
+      };
+      const subscription = BackHandler.addEventListener("hardwareBackPress", onBackPress);
+      return () => subscription.remove();
+    }, [])
+  );
+
   // State Login
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
