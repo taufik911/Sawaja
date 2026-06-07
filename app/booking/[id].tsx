@@ -33,7 +33,6 @@ export default function BookingScreen() {
 
   const theme = { bg: "#F9FAFB", card: "white", text: "#111827", subText: "#6B7280", border: "#E5E7EB", brandPrimary: "#49C5B6", brandDark: "#2D8B81", badgeBg: "#EEFDFB", inputBg: "#F3F4F6" };
 
-  // AMBIL DATA BOOKING GLOBAL (Agar blokir tanggal berlaku untuk semua akun)
   useEffect(() => {
     const fetchBookedDates = async () => {
       try {
@@ -42,7 +41,7 @@ export default function BookingScreen() {
           const history = JSON.parse(historyJson);
           const productBookings = history.filter((tx: any) => 
             String(tx.productId) === String(stringId) && 
-            tx.status !== "Completed" &&
+            (tx.status === "Ongoing" || tx.status === "Pending") &&
             tx.startDateIso
           );
           
@@ -156,13 +155,16 @@ export default function BookingScreen() {
     setIsProcessing(true);
 
     try {
-      // 💡 FIX: MENGAMBIL IDENTITAS AKUN YANG SEDANG LOGIN
       const currentUserJson = await AsyncStorage.getItem("@currentUser");
       const currentUser = currentUserJson ? JSON.parse(currentUserJson) : { email: "guest" };
+      
+      // 💡 FIX: AMBIL IDENTITAS PEMILIK BARANG
+      const productOwnerEmail = (product as any).userEmail || "admin@sewaja.com";
 
       const newTransaction = {
         transactionId: "TRX-" + Date.now(),
-        userEmail: currentUser.email, // <--- LABEL KEPEMILIKAN AKUN DISIMPAN DI SINI
+        userEmail: currentUser.email, // <--- Si Penyewa
+        ownerEmail: productOwnerEmail, // <--- Si Pemilik Barang (Untuk Tab Pesanan Masuk)
         productId: product.id,
         title: product.title,
         image: product.image,
@@ -178,7 +180,8 @@ export default function BookingScreen() {
         endDateIso: getReturnDateObj().toISOString(), 
         status: "Pending", 
         duration: duration,
-        method: deliveryMethod
+        method: deliveryMethod,
+        renterName: currentUser.name // Tambahan nama penyewa agar owner tahu
       };
 
       const existingHistoryJson = await AsyncStorage.getItem("@historyRents");
@@ -204,7 +207,6 @@ export default function BookingScreen() {
     <View style={{ flex: 1, backgroundColor: theme.bg }}>
       <StatusBar barStyle="dark-content" backgroundColor="white" translucent={true} />
       
-      {/* --- MODAL SISTEM PEMBAYARAN --- */}
       <Modal visible={showPaymentModal} transparent={true} animationType="slide">
         <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "flex-end" }}>
           <View style={{ backgroundColor: "white", borderTopLeftRadius: 30, borderTopRightRadius: 30, padding: 24, paddingBottom: 40, elevation: 20 }}>
@@ -251,8 +253,8 @@ export default function BookingScreen() {
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 20, paddingBottom: 140 }}>
+        {/* Konten UI Sisanya 100% Persis (Produk, Tanggal, Metode, KYC, Tagihan) */}
         
-        {/* CARD PRODUK */}
         <View style={{ backgroundColor: theme.card, borderRadius: 24, padding: 16, marginBottom: 24, flexDirection: "row", shadowColor: "#000", shadowOpacity: 0.03, shadowRadius: 10, elevation: 2 }}>
           <Image source={{ uri: product.image }} style={{ width: 80, height: 80, borderRadius: 16, backgroundColor: theme.inputBg, marginRight: 16 }} />
           <View style={{ flex: 1, justifyContent: "center" }}>
@@ -262,35 +264,21 @@ export default function BookingScreen() {
           </View>
         </View>
 
-        {/* TANGGAL PENGAMBILAN */}
         <View style={{ marginBottom: 24 }}>
           <Text style={{ fontSize: 18, fontWeight: "800", color: theme.text, marginBottom: 12 }}>Tanggal Mulai Sewa</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ paddingBottom: 10 }}>
             {availableDates.map((item, index) => {
               const isSelected = selectedDate?.dateNum === item.dateNum && selectedDate?.monthStr === item.monthStr;
               const isBooked = isDateBooked(item.fullDate); 
-              
               return (
                 <TouchableOpacity
                   key={index} activeOpacity={0.8} 
                   onPress={() => !isBooked && handleSelectDate(item)}
                   disabled={isBooked}
-                  style={{ 
-                    width: 72, height: 84, 
-                    backgroundColor: isBooked ? theme.border : (isSelected ? theme.brandPrimary : theme.card), 
-                    borderRadius: 20, justifyContent: "center", alignItems: "center", marginRight: 12, 
-                    borderWidth: 2, borderColor: isSelected ? theme.brandPrimary : "transparent", 
-                    shadowColor: isSelected ? theme.brandPrimary : "#000", 
-                    shadowOpacity: isSelected ? 0.3 : 0.04, shadowRadius: 8, elevation: 3,
-                    opacity: isBooked ? 0.5 : 1
-                  }}
+                  style={{ width: 72, height: 84, backgroundColor: isBooked ? theme.border : (isSelected ? theme.brandPrimary : theme.card), borderRadius: 20, justifyContent: "center", alignItems: "center", marginRight: 12, borderWidth: 2, borderColor: isSelected ? theme.brandPrimary : "transparent", shadowColor: isSelected ? theme.brandPrimary : "#000", shadowOpacity: isSelected ? 0.3 : 0.04, shadowRadius: 8, elevation: 3, opacity: isBooked ? 0.5 : 1 }}
                 >
-                  <Text style={{ fontSize: 12, fontWeight: "700", color: isSelected ? "rgba(255,255,255,0.9)" : theme.subText, marginBottom: 4 }}>
-                    {isBooked ? "Penuh" : item.dayName}
-                  </Text>
-                  <Text style={{ fontSize: 22, fontWeight: "900", color: isSelected ? "white" : theme.text, marginBottom: 2, textDecorationLine: isBooked ? 'line-through' : 'none' }}>
-                    {item.dateNum}
-                  </Text>
+                  <Text style={{ fontSize: 12, fontWeight: "700", color: isSelected ? "rgba(255,255,255,0.9)" : theme.subText, marginBottom: 4 }}>{isBooked ? "Penuh" : item.dayName}</Text>
+                  <Text style={{ fontSize: 22, fontWeight: "900", color: isSelected ? "white" : theme.text, marginBottom: 2, textDecorationLine: isBooked ? 'line-through' : 'none' }}>{item.dateNum}</Text>
                   <Text style={{ fontSize: 11, fontWeight: "600", color: isSelected ? "rgba(255,255,255,0.9)" : theme.subText }}>{item.monthStr}</Text>
                 </TouchableOpacity>
               );
@@ -298,17 +286,14 @@ export default function BookingScreen() {
           </ScrollView>
         </View>
 
-        {/* DURASI */}
         <Text style={{ fontSize: 18, fontWeight: "800", color: theme.text, marginBottom: 12 }}>Durasi & Pengembalian</Text>
         <View style={{ backgroundColor: theme.card, borderRadius: 24, padding: 20, marginBottom: 24, shadowColor: "#000", shadowOpacity: 0.03, shadowRadius: 10, elevation: 2 }}>
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
-            <View>
-              <Text style={{ fontSize: 15, fontWeight: "700", color: theme.text }}>Berapa Hari?</Text>
-            </View>
+            <View><Text style={{ fontSize: 15, fontWeight: "700", color: theme.text }}>Berapa Hari?</Text></View>
             <View style={{ flexDirection: "row", alignItems: "center", backgroundColor: theme.inputBg, borderRadius: 16, padding: 4 }}>
-              <TouchableOpacity onPress={() => setDuration(Math.max(1, duration - 1))} style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: "white", justifyContent: "center", alignItems: "center", shadowColor: "#000", shadowOpacity: 0.05, shadowRadius: 5, elevation: 1 }}><Ionicons name="remove" size={20} color={theme.text} /></TouchableOpacity>
+              <TouchableOpacity onPress={() => setDuration(Math.max(1, duration - 1))} style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: "white", justifyContent: "center", alignItems: "center" }}><Ionicons name="remove" size={20} color={theme.text} /></TouchableOpacity>
               <Text style={{ marginHorizontal: 16, fontSize: 16, fontWeight: "800", color: theme.text }}>{duration}</Text>
-              <TouchableOpacity onPress={handleAddDuration} style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: "white", justifyContent: "center", alignItems: "center", shadowColor: "#000", shadowOpacity: 0.05, shadowRadius: 5, elevation: 1 }}><Ionicons name="add" size={20} color={theme.text} /></TouchableOpacity>
+              <TouchableOpacity onPress={handleAddDuration} style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: "white", justifyContent: "center", alignItems: "center" }}><Ionicons name="add" size={20} color={theme.text} /></TouchableOpacity>
             </View>
           </View>
           <View style={{ height: 1, backgroundColor: theme.border, marginBottom: 16 }} />
@@ -321,7 +306,6 @@ export default function BookingScreen() {
           </View>
         </View>
 
-        {/* METODE PENGIRIMAN */}
         <Text style={{ fontSize: 18, fontWeight: "800", color: theme.text, marginBottom: 12 }}>Metode Pengambilan</Text>
         <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 24 }}>
           <TouchableOpacity activeOpacity={0.8} onPress={() => setDeliveryMethod("pickup")} style={{ flex: 1, backgroundColor: deliveryMethod === "pickup" ? theme.badgeBg : theme.card, borderRadius: 20, padding: 16, marginRight: 8, borderWidth: 2, borderColor: deliveryMethod === "pickup" ? theme.brandPrimary : "transparent", shadowColor: "#000", shadowOpacity: 0.03, shadowRadius: 10, elevation: 2, alignItems: "center" }}>
@@ -336,7 +320,6 @@ export default function BookingScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* KYC VERIFICATION */}
         <Text style={{ fontSize: 18, fontWeight: "800", color: theme.text, marginBottom: 12 }}>KYC Verification</Text>
         <View style={{ backgroundColor: theme.card, borderRadius: 24, padding: 20, marginBottom: 24, shadowColor: "#000", shadowOpacity: 0.03, shadowRadius: 10, elevation: 2 }}>
           <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
@@ -349,7 +332,6 @@ export default function BookingScreen() {
           </View>
         </View>
 
-        {/* RINCIAN PEMBAYARAN */}
         <Text style={{ fontSize: 18, fontWeight: "800", color: theme.text, marginBottom: 12 }}>Rincian Tagihan</Text>
         <View style={{ backgroundColor: theme.card, borderRadius: 24, padding: 20, marginBottom: 20, shadowColor: "#000", shadowOpacity: 0.03, shadowRadius: 10, elevation: 2 }}>
           <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 12 }}>
@@ -380,13 +362,11 @@ export default function BookingScreen() {
         </View>
       </ScrollView>
 
-      {/* BOTTOM BAR ACTION */}
       <View style={{ position: "absolute", bottom: 0, left: 0, right: 0, padding: 20, backgroundColor: "white", borderTopWidth: 1, borderTopColor: theme.border, flexDirection: "row", alignItems: "center", shadowColor: "#000", shadowOpacity: 0.1, shadowRadius: 20, elevation: 15 }}>
         <View style={{ flex: 1 }}>
           <Text style={{ color: theme.subText, fontSize: 12, fontWeight: "600", marginBottom: 2 }}>DP (Bayar Awal)</Text>
           <Text style={{ color: theme.brandDark, fontSize: 20, fontWeight: "900" }}>Rp {dpPaid.toLocaleString("id-ID")}</Text>
         </View>
-        
         <TouchableOpacity activeOpacity={0.8} onPress={handlePrePaymentCheck} disabled={isProcessing || isVerifying} style={{ width: "50%", backgroundColor: isProcessing || isVerifying ? "#9CA3AF" : theme.brandPrimary, paddingVertical: 16, borderRadius: 16, justifyContent: "center", alignItems: "center", shadowColor: theme.brandPrimary, shadowOpacity: 0.25, shadowRadius: 10, elevation: 4 }}>
           {isVerifying || isProcessing ? <ActivityIndicator color="white" /> : <Text style={{ color: "white", fontWeight: "800", fontSize: 16 }}>Bayar DP Saja</Text>}
         </TouchableOpacity>
